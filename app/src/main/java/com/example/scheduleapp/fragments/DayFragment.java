@@ -71,29 +71,38 @@ public class DayFragment extends Fragment {
         new Thread(()->{
             days.set(scheduleUtils.getScheduleInClasses(mainActivity.sp));
             mainActivity.runOnUiThread(()->{
-                for (Day day : days.get()){
-                    if(day.weekDay.equals(basicUtils.getSystemWeekday())){
-                        LinearLayout includeDay = (LinearLayout) View.inflate(mainActivity,R.layout.include_day,linearLayout);
-                        LinearLayout lessonsContainer = includeDay.findViewById(R.id.lesson_container);
-                        TextView weekDay = includeDay.findViewById(R.id.weekday);
-                        TextView date = includeDay.findViewById(R.id.date);
-                        TextView even = includeDay.findViewById(R.id.even);
-
-                        if (day.weekDay.isEmpty()) {
-                            weekDay.setVisibility(View.GONE);
-                        } else weekDay.setText(day.weekDay);
-                        if (day.date.isEmpty()) {
-                            date.setVisibility(View.GONE);
-                        } else date.setText(day.date);
-                        if (day.even.isEmpty()) {
-                            even.setVisibility(View.GONE);
-                        } else even.setText(day.even);
-
-                        for(Lesson lesson : day.lessons){
-                            basicUtils.createLessonView(mainActivity,lesson,lessonsContainer,this::render);
-                        }
+                Day day = null;
+                for (Day _day : days.get()){
+                    if(_day.weekDay.equals(basicUtils.getSystemWeekday())){
+                        day = _day;
                     }
                 }
+                if (day == null){
+                    day = days.get().get(0);
+                }
+
+                LinearLayout includeDay = (LinearLayout) View.inflate(mainActivity,R.layout.include_day,linearLayout);
+                LinearLayout lessonsContainer = includeDay.findViewById(R.id.lesson_container);
+                TextView weekDay = includeDay.findViewById(R.id.weekday);
+                TextView date = includeDay.findViewById(R.id.date);
+                TextView even = includeDay.findViewById(R.id.even);
+
+                if (day.weekDay.isEmpty()) {
+                    weekDay.setVisibility(View.GONE);
+                } else weekDay.setText(day.weekDay);
+
+                if (day.date.isEmpty()) {
+                    date.setVisibility(View.GONE);
+                } else date.setText(day.date);
+
+                if (day.even.isEmpty()) {
+                    even.setVisibility(View.GONE);
+                } else even.setText(day.even);
+
+                for(Lesson lesson : day.lessons){
+                    basicUtils.createLessonView(mainActivity,lesson,lessonsContainer,this::render);
+                }
+
                 mainActivity.setVisibleOfLoadingIndicator(false);
                 onResume();
             });
@@ -106,12 +115,14 @@ public class DayFragment extends Fragment {
         if(mainActivity != null && mainActivity.basicUtils != null && linearLayout != null) {
             int daysCount = linearLayout.getChildCount();
             for (int i = 0; i < daysCount; i++) {
-                LinearLayout lessonContainerLL = linearLayout.getChildAt(i).findViewById(R.id.lesson_container);
+                LinearLayout dayLL = (LinearLayout) linearLayout.getChildAt(i);
+                LinearLayout lessonContainerLL = dayLL.findViewById(R.id.lesson_container);
                 int lessonsCount = lessonContainerLL.getChildCount();
                 for (int j = 0; j < lessonsCount; j++) {
                     LinearLayout lessonLL = (LinearLayout) lessonContainerLL.getChildAt(j);
                     String lessonTime = (String) ((TextView) lessonLL.findViewById(R.id.lesson_time)).getText();
-                    if (mainActivity.basicUtils.isMiddleTime(lessonTime)) {
+                    if (basicUtils.getSystemWeekday().equals(((TextView) dayLL.findViewById(R.id.weekday)).getText())
+                            && basicUtils.isMiddleTime(lessonTime)) {
                         lessonLL.findViewById(R.id.lesson_cl).setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(mainActivity.getApplicationContext(),R.color.yellow1)));
                         return;
                     }

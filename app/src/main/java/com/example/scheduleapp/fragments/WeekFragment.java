@@ -69,7 +69,6 @@ public class WeekFragment extends Fragment {
         mainActivity.setVisibleOfLoadingIndicator(true);
         daysContainer.removeAllViews();
         AtomicReference<List<Day>> days = new AtomicReference<>(new ArrayList<>());
-
         new Thread(()-> {
             days.set(scheduleUtils.getScheduleInClasses(mainActivity.sp));
             mainActivity.runOnUiThread(()->{
@@ -78,8 +77,6 @@ public class WeekFragment extends Fragment {
                             R.layout.include_day,
                             daysContainer,
                             false);
-                    // Убрано что-бы грузилось в самой задержке
-//                    daysContainer.post(()->{
                         LinearLayout lessonsContainer = includeDay.findViewById(R.id.lesson_container);
                         TextView weekDay = includeDay.findViewById(R.id.weekday);
                         TextView date = includeDay.findViewById(R.id.date);
@@ -96,12 +93,10 @@ public class WeekFragment extends Fragment {
                         }
                         daysContainer.addView(includeDay);
                         if ( day.weekDay.equals(basicUtils.getSystemWeekday()) ){
-                            scrollDayContainer.post(() ->
-                                    scrollDayContainer.smoothScrollTo(0, includeDay.getTop()));
-                            mainActivity.setVisibleOfLoadingIndicator(false);
+                            scrollDayContainer.post(() -> scrollDayContainer.smoothScrollTo(0, includeDay.getTop()));
                         }
-//                    });
                 }
+                mainActivity.setVisibleOfLoadingIndicator(false);
                 onResume();
             });
         }).start();
@@ -114,12 +109,13 @@ public class WeekFragment extends Fragment {
         if(mainActivity != null && mainActivity.basicUtils != null && daysContainer != null) {
             int daysCount = daysContainer.getChildCount();
             for (int i = 0; i < daysCount; i++) {
-                LinearLayout lessonContainerLL = daysContainer.getChildAt(i).findViewById(R.id.lesson_container);
+                LinearLayout dayLL = (LinearLayout) daysContainer.getChildAt(i);
+                LinearLayout lessonContainerLL = dayLL.findViewById(R.id.lesson_container);
                 int lessonsCount = lessonContainerLL.getChildCount();
                 for (int j = 0; j < lessonsCount; j++) {
                     LinearLayout lessonLL = (LinearLayout) lessonContainerLL.getChildAt(j);
                     String lessonTime = (String) ((TextView) lessonLL.findViewById(R.id.lesson_time)).getText();
-                    if (mainActivity.basicUtils.isMiddleTime(lessonTime)) {
+                    if (basicUtils.getSystemWeekday().equals(dayLL.findViewById(R.id.weekday)) && basicUtils.isMiddleTime(lessonTime)) {
                         lessonLL.findViewById(R.id.lesson_cl).setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(mainActivity.getApplicationContext(),R.color.yellow1)));
                         return;
                     }

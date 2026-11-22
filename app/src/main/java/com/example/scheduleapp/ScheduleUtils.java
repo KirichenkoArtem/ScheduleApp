@@ -206,14 +206,15 @@ public class ScheduleUtils {
 
     private String get(String url){
         if(!isHaveNetwork()){
+            Log.e("LOG","HTML connection error: no network");
             return "no-network";
         }
         String html = "";
         try {
             HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
             connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-            connection.setReadTimeout(2500);
-            connection.setConnectTimeout(2500);
+            connection.setReadTimeout(5000);
+            connection.setConnectTimeout(5000);
             try (BufferedReader br = new BufferedReader(
                     new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
                 StringBuilder sb = new StringBuilder();
@@ -226,6 +227,7 @@ public class ScheduleUtils {
                 connection.disconnect();
             }
         } catch (SocketTimeoutException | UnknownHostException timeoutException) {
+            Log.e("LOG","HTML connection error: timeout catch");
             return "timeout";
         } catch (Exception e) {
             Log.e("LOG","HTML connection error:\n"+e);
@@ -234,6 +236,7 @@ public class ScheduleUtils {
     }
     private String post(String url, String body){
         if(!isHaveNetwork()){
+            Log.e("LOG","HTML connection error: no network");
             return "no-network";
         }
         try {
@@ -244,8 +247,8 @@ public class ScheduleUtils {
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-            connection.setConnectTimeout(2500);
-            connection.setReadTimeout(2500);
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
             try (OutputStream outputStream = connection.getOutputStream()) {
                 byte[] output = body.getBytes("UTF-8");
                 outputStream.write(output);
@@ -266,6 +269,7 @@ public class ScheduleUtils {
             }
             return stringBuilder.toString();
         } catch (SocketTimeoutException | UnknownHostException timeoutException) {
+            Log.e("LOG","HTML connection error: timeout catch");
             return "timeout";
         } catch (Exception e) {
             Log.e("LOG","HTML connection error:\n"+e);
