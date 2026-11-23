@@ -115,7 +115,8 @@ public class WeekFragment extends Fragment {
                 for (int j = 0; j < lessonsCount; j++) {
                     LinearLayout lessonLL = (LinearLayout) lessonContainerLL.getChildAt(j);
                     String lessonTime = (String) ((TextView) lessonLL.findViewById(R.id.lesson_time)).getText();
-                    if (basicUtils.getSystemWeekday().equals(dayLL.findViewById(R.id.weekday)) && basicUtils.isMiddleTime(lessonTime)) {
+                    if (basicUtils.getSystemWeekday().equals( (String) ((TextView) dayLL.findViewById(R.id.weekday)).getText() )
+                            && basicUtils.isMiddleTime(lessonTime)) {
                         lessonLL.findViewById(R.id.lesson_cl).setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(mainActivity.getApplicationContext(),R.color.yellow1)));
                         return;
                     }

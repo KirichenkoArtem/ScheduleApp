@@ -61,7 +61,7 @@ public class NotesFragment extends Fragment {
             if(key.split("_")[0].equals(sp.getString("current_group", "Ошибка"))){
                 LinearLayout noteView = (LinearLayout) inflater.inflate(R.layout.include_note, notesContainer, false);
                 String noteName = key.split("_")[1];
-                if(key.split("_").length>1) {
+                if(key.split("_").length>2) {
                     ((TextView) noteView.findViewById(R.id.note_extra)).setText(key.split("_")[2]);
                 }else{
                     ((TextView) noteView.findViewById(R.id.note_extra)).setText("");

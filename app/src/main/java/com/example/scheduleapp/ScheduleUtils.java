@@ -179,6 +179,10 @@ public class ScheduleUtils {
                             && weekDay.trim().equals("Вторник")){
                         lessons.add(new Lesson(11,1,"Строевая","18:00 — 19:30","","",""));
                     }
+//                    if (currentGroup.trim().equals("ПД-12")
+//                            && weekDay.trim().equals("Понедельник")){
+//                        lessons.add(new Lesson(111,1,"ммммм","12:00 — 19:30","","",""));
+//                    }
                     Day day = new Day(weekDay,date,weekIsEven,lessons);
                     returnDays.add(day);
                 }
