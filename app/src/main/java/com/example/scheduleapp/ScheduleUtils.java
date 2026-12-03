@@ -93,7 +93,7 @@ public class ScheduleUtils {
                     String formatedDate = formatDate(splitedNameDate[1]+" "+splitedNameDate[2]);
                     JODay.put("date", formatedDate);
                     JSONArray JALessons = new JSONArray();
-                    Elements elsLessons = elDay.select("[id*=\"less-\"]");
+                    Elements elsLessons = elDay.select(".less");
                     for (Element elLesson : elsLessons){
                         JSONObject JOLesson = new JSONObject();
                         JOLesson.put("subject", elLesson.select("div.title").text());

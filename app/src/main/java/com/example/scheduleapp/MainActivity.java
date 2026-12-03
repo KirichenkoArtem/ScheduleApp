@@ -96,7 +96,6 @@ public class MainActivity extends AppCompatActivity {
         if(sp.getString("current_group", "").isEmpty()) {
             goTo("select_group");
         } else {
-//            new Thread(()->scheduleUtils.getScheduleInClasses(sp)).start();
             goTo("fragment_day");
         }
     }
@@ -110,6 +109,9 @@ public class MainActivity extends AppCompatActivity {
         headerUpdateButton.setVisibility(View.GONE);
         setVisibleOfHeaders(true);
 
+        bottom_navigator.getMenu().findItem(R.id.menu_day).setChecked(false);
+        bottom_navigator.getMenu().findItem(R.id.menu_week).setChecked(false);
+        bottom_navigator.getMenu().findItem(R.id.menu_notes).setChecked(false);
         switch (goToName){
             case "select_group":
                 fragment = new GroupFragment();
@@ -119,16 +121,19 @@ public class MainActivity extends AppCompatActivity {
                 fragment = new DayFragment();
                 headerExtraText.setText("Расписание на день");
                 headerUpdateButton.setVisibility(View.VISIBLE);
+                bottom_navigator.getMenu().findItem(R.id.menu_day).setChecked(true);
                 break;
             case "fragment_week":
                 fragment = new WeekFragment();
                 headerExtraText.setText("Расписание на неделю");
                 headerUpdateButton.setVisibility(View.VISIBLE);
+                bottom_navigator.getMenu().findItem(R.id.menu_week).setChecked(true);
                 break;
             case "fragment_notes":
                 fragment = new NotesFragment();
                 headerExtraText.setText("Заметки на уроки");
                 headerAddButton.setVisibility(View.VISIBLE);
+                bottom_navigator.getMenu().findItem(R.id.menu_notes).setChecked(true);
                 break;
             default:
                 break;
