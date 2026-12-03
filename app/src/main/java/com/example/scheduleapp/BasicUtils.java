@@ -50,7 +50,7 @@ public class BasicUtils {
     public void createLessonView(MainActivity mainActivity, Lesson lesson, ViewGroup parent, Runnable updateRender){
         String currentGroup = mainActivity.sp.getString("current_group","");
         if (currentGroup.isEmpty()) return;
-        String noteName = currentGroup+"_"+lesson.subject+"_"+lesson.teacher;
+        String noteName = currentGroup+"—"+lesson.subject+"—"+lesson.teacher;
         SharedPreferences sp = mainActivity.spNotes;
         LinearLayout lessonView = (LinearLayout) mainActivity.getLayoutInflater().inflate(R.layout.include_lesson, null);
         ((TextView) lessonView.findViewById(R.id.lesson_count)).setText(""+lesson.id);
@@ -59,6 +59,7 @@ public class BasicUtils {
         ((TextView) lessonView.findViewById(R.id.lesson_teacher)).setText(lesson.teacher);
         ((TextView) lessonView.findViewById(R.id.lesson_time)).setText(lesson.time);
         ((TextView) lessonView.findViewById(R.id.lesson_room)).setText(lesson.auditory);
+        ((TextView) lessonView.findViewById(R.id.lesson_type)).setText(lesson.type);
         ImageView noteLine = lessonView.findViewById(R.id.line_note);
         TextView noteText = lessonView.findViewById(R.id.note_text);
         TextView noteStar = lessonView.findViewById(R.id.note_star);
@@ -184,9 +185,9 @@ public class BasicUtils {
         exitTextView.setOnClickListener(view -> justClose.run());
         saveTextView.setOnClickListener(view -> {
             if (!String.valueOf(mainTextEditText.getText()).isEmpty() && !String.valueOf(valueEditText.getText()).isEmpty()) {
-                // (sp.getString("current_group","")+"_"+noteName+"_"+noteExtra)
+                // (sp.getString("current_group","")+"—"+noteName+"—"+noteExtra)
                 mainActivity_.spNotes.edit().putString(
-                        (mainActivity_.sp.getString("current_group","")+"_"+mainTextEditText.getText()+"_ "),
+                        (mainActivity_.sp.getString("current_group","")+"—"+mainTextEditText.getText()+"_ "),
                         ""+valueEditText.getText()).apply();
             }
             mainActivity_.basicUtils.animateAlertInclude(alertInclude,false);

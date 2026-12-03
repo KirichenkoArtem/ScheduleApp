@@ -9,7 +9,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.scheduleapp"
+        applicationId = "com.example.scheduleapp.mgtu"
         minSdk = 28
         targetSdk = 37
         versionCode = 1

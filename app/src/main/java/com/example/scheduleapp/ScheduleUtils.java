@@ -17,6 +17,8 @@ import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.time.MonthDay;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -38,86 +40,80 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Objects;
 
 public class ScheduleUtils {
 
     MainActivity mainActivity;
-    String baseUrl = "https://www.магпк.рф";
-    String groupsUrl = baseUrl + "/students/schedule/group_list/group_rest.php";
-//    String teachersUrl = baseUrl + "/teachers/teacher_rest.php";
-    String scheduleUrl = baseUrl + "/students/schedule/ajax_schedule/open_json.php";
-//    String teacherScheduleUrl = baseUrl + "/students/schedule/teachers_schedule/open_json.php";
+    final static String groupsUrl = "https://timetable.magtu.ru/api/v2/groups";
+//    final static String findUrl_ = "https://timetable.magtu.ru/api/v2/search?q=";
+    final static String scheduleUrl = "https://timetable.magtu.ru/";
 
+    ///
+    /// [
+    ///     {
+    ///         "weekIsEven":"", // чётность недели
+    ///         "days":[ // дни
+    ///                 {
+    ///                     "weekDay":"Понедельник", //
+    ///                     "date":"12.12", // дата
+    ///                     "lessons":[ // пары/уроки
+    ///                             {
+    ///                                 "id":"0", // по счёту, отображается в визуале
+    ///                                 "subject":"География", // предмет, отображается в визуале
+    ///                                 "type":"Лекция", // лекция/практика/т.п., отображается в визуале
+    ///                                 "time":"10:10 — 11:40", // время, больше и сказать нечего
+    ///                                 "teacher":"Маликова К.К.", // преподователь
+    ///                                 "auditory":"У804", // аудитория
+    ///                             }
+    ///                         ],
+    ///                 }
+    ///             ]
+    ///     }
+    /// ]
     private JSONArray getSchedule(String groupName) {
-        JSONArray weeks = new JSONArray();
+        JSONArray JAWeeks = new JSONArray();
         try {
-            String response = post(scheduleUrl,"type=2&group="+groupName);
-            if (response == null || response.equals("timeout") || response.equals("no-network")) {
-                return null;
-            }
-            JSONArray JADays = new JSONArray();
-            JSONObject JOResponse = new JSONObject(response);
-            JSONObject JODays = JOResponse.getJSONObject("rs");
-            Iterator<String> daysKeys = JODays.keys();
-            String daysKey;
-            while(daysKeys.hasNext()){
-                daysKey = daysKeys.next();
-                JSONObject _JODay = JODays.getJSONObject(daysKey);
-                JSONObject JODay = new JSONObject();
-                JSONArray JALessons = new JSONArray();
-                JODay.put("weekDay", daysKey.charAt(0) + daysKey.substring(1).toLowerCase());
-                JODay.put("date","");
-                Iterator<String> dayKeys = _JODay.keys();
-                String dayKey;
-                int id = 0;
-                while(dayKeys.hasNext()){
-                    id++;
-                    dayKey = dayKeys.next();
-                    JSONObject day = _JODay.getJSONObject(dayKey);
-                    dayKey = dayKey.replace("\n"," — ");
+            String html = get(scheduleUrl+groupName);
+            Document doc = Jsoup.parse(html);
 
-                    JSONObject _firstSubgroupLesson = day.get("1") instanceof JSONObject ? day.getJSONObject("1") : new JSONObject();
-                    JSONObject _secondSubgroupLesson = day.get("2") instanceof JSONObject ? day.getJSONObject("2") : new JSONObject();
+            Elements elsWeeks = doc.select("div.week");
 
-                    String[] firstSplit = _firstSubgroupLesson.has("lesson") ? _firstSubgroupLesson.getString("lesson").split("\n") : null;
-                    String firstClass = _firstSubgroupLesson.has("class") ?  _firstSubgroupLesson.getString("class") : null;
-                    String[] secondSplit = _secondSubgroupLesson.has("lesson") ? _secondSubgroupLesson.getString("lesson").split("\n") : null;
-                    String secondClass = _secondSubgroupLesson.has("class") ? _secondSubgroupLesson.getString("class") : null;
-
-                    if(firstSplit != null && firstClass != null && firstSplit.length>1){
-                        JSONObject firstSubgroupLesson = new JSONObject();
-                        firstSubgroupLesson.put("id",id);
-                        firstSubgroupLesson.put("subgroup",1);
-                        firstSubgroupLesson.put("subject",firstSplit[firstSplit.length-2]);
-                        firstSubgroupLesson.put("time",dayKey);
-                        firstSubgroupLesson.put("teacher",firstSplit[firstSplit.length-1]);
-                        firstSubgroupLesson.put("auditory",firstClass);
-                        JALessons.put(firstSubgroupLesson);
+            for (Element elWeek : elsWeeks){
+                JSONObject JOWeek = new JSONObject();
+                JOWeek.put("weekIsEven",
+                        elWeek.select("div.week-name").text().equals("Четная"));
+                JSONArray JADays = new JSONArray();
+                Elements elsDays = elWeek.select("div.day");
+                for (Element elDay : elsDays){
+                    JSONObject JODay = new JSONObject();
+                    String[] splitedNameDate = String.join("", elDay.select("div.day-name").eachText()).split(" ");
+                    JODay.put("weekDay", splitedNameDate[0]);
+                    String formatedDate = formatDate(splitedNameDate[1]+" "+splitedNameDate[2]);
+                    JODay.put("date", formatedDate);
+                    JSONArray JALessons = new JSONArray();
+                    Elements elsLessons = elDay.select("[id*=\"less-\"]");
+                    for (Element elLesson : elsLessons){
+                        JSONObject JOLesson = new JSONObject();
+                        JOLesson.put("subject", elLesson.select("div.title").text());
+                        JOLesson.put("type", elLesson.select("div.ad.clearfix").textNodes().get(0));
+                        JOLesson.put("teacher", elLesson.select("div.teacher").text());
+                        JOLesson.put("auditory", elLesson.select("div.aud").text());
+                        JOLesson.put("time", elLesson.select("div.time").text());
+                        JOLesson.put("id", elLesson.select("div.couple-number").text());
+                        JALessons.put(JOLesson);
                     }
-                    if(secondSplit != null && secondClass != null && secondSplit.length>1){
-                        JSONObject secondSubgroupLesson = new JSONObject();
-                        secondSubgroupLesson.put("id",id);
-                        secondSubgroupLesson.put("subgroup",2);
-                        secondSubgroupLesson.put("subject",secondSplit[secondSplit.length-2]);
-                        secondSubgroupLesson.put("time",dayKey);
-                        secondSubgroupLesson.put("teacher",secondSplit[secondSplit.length-1]);
-                        secondSubgroupLesson.put("auditory",secondClass);
-                        if(firstSplit == null || !(firstSplit[firstSplit.length - 2].equals(secondSplit[firstSplit.length - 2]) && Objects.equals(firstClass, secondClass) && firstSplit[firstSplit.length - 1].equals(secondSplit[firstSplit.length - 1]))){
-                            JALessons.put(secondSubgroupLesson);
-                        }
-                    }
+                    JODay.put("lessons",JALessons);
+                    JADays.put(JODay);
                 }
-                JODay.put("lessons",JALessons);
-                JADays.put(JODay);
+                JOWeek.put("days", JADays);
+                JAWeeks.put(JOWeek);
             }
-            JSONObject week = new JSONObject();
-            week.put("weekIsEven","");
-            week.put("days",JADays);
-            weeks.put(week);
-            return weeks;
-        } catch (Exception ignored) {}
-        return null;
+        } catch (Exception e){
+            Log.e("LOG", e.toString());
+        }
+        return JAWeeks;
     }
 
 
@@ -130,8 +126,15 @@ public class ScheduleUtils {
             }
             JSONArray JAGroups = new JSONArray(response);
             String[] returnArray = new String[JAGroups.length()];
+            JSONObject groupsCounter = new JSONObject();
             for (int i = 0; i<JAGroups.length(); i++){
-                returnArray[i] = JAGroups.getJSONObject(i).getString("group_name");
+                String currentName = JAGroups.getJSONObject(i).getString("name");
+                if(groupsCounter.has(currentName)){
+                    groupsCounter.put(currentName, groupsCounter.getInt(currentName)+1);
+                }else{
+                    groupsCounter.put(currentName, 1);
+                }
+                returnArray[i] = currentName+"_"+groupsCounter.getInt(currentName);
             }
             return returnArray;
         } catch (Exception ignored) {}
@@ -144,14 +147,14 @@ public class ScheduleUtils {
         List<Day> returnDays = new ArrayList<>();
         try{
             JSONArray JASchedule = getSchedule(currentGroup);
-            if (JASchedule == null){
+            if (JASchedule.length()==0){
                 JASchedule = new JSONArray(sp.getString(currentGroup+"_schedule", String.valueOf(new JSONArray())));
             } else {
                 sp.edit().putString(currentGroup+"_schedule", JASchedule.toString()).apply();
             }
             for(int weekI = 0; weekI<JASchedule.length(); weekI++){
                 JSONObject JOWeek = JASchedule.getJSONObject(weekI);
-                String weekIsEven = JOWeek.get("weekIsEven") instanceof String ? "" : JOWeek.getBoolean("weekIsEven") ? "Чётная" : "Нечётная";
+                String weekIsEven = JOWeek.getBoolean("weekIsEven") ? "Чётная" : "Нечётная";
                 JSONArray JADays = JOWeek.getJSONArray("days");
                 for (int dayI = 0; dayI<JADays.length(); dayI++){
                     JSONObject JODay = JADays.getJSONObject(dayI);
@@ -162,33 +165,27 @@ public class ScheduleUtils {
                     for (int lessonI = 0; lessonI<JALessons.length(); lessonI++){
                         JSONObject JOLesson = JALessons.getJSONObject(lessonI);
                         int id = JOLesson.getInt("id");
-                        int subgroup = JOLesson.getInt("subgroup");
                         String subject = JOLesson.getString("subject");
                         String time = JOLesson.getString("time");
                         String teacher = JOLesson.getString("teacher");
                         String auditory = JOLesson.getString("auditory");
-                        if (subject.trim().equals("Обществознание")
-                                && currentGroup.trim().equals("ПД-12")
-                                && weekDay.trim().equals("Пятница")
-                        ){
-                            subject = "Индивидуальный проект";
-                        }
-                        lessons.add(new Lesson(id,subgroup,subject,time,teacher,auditory,""));
+                        String type = JOLesson.getString("type");
+                        lessons.add(new Lesson(id,1,subject,time,teacher,auditory,type));
                     }
-                    if (currentGroup.trim().equals("ПД-12")
-                            && weekDay.trim().equals("Вторник")){
-                        lessons.add(new Lesson(11,1,"Строевая","18:00 — 19:30","","",""));
-                    }
-//                    if (currentGroup.trim().equals("ПД-12")
-//                            && weekDay.trim().equals("Понедельник")){
-//                        lessons.add(new Lesson(111,1,"ммммм","12:00 — 19:30","","",""));
-//                    }
                     Day day = new Day(weekDay,date,weekIsEven,lessons);
                     returnDays.add(day);
                 }
             }
-        } catch (Exception ignored){}
+        } catch (Exception e){
+            Log.e("LOG", e.toString());
+        }
         return returnDays;
+    }
+
+    private String formatDate(String date){
+        DateTimeFormatter inputForm = DateTimeFormatter.ofPattern("d MMMM", new Locale("ru"));
+        DateTimeFormatter outForm = DateTimeFormatter.ofPattern("dd.MM");
+        return MonthDay.parse(date,inputForm).format(outForm);
     }
 
     /// Проверка на подключение к интернету

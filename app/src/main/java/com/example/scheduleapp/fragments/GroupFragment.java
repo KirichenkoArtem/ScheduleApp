@@ -22,6 +22,8 @@ import com.example.scheduleapp.MainActivity;
 import com.example.scheduleapp.R;
 import com.example.scheduleapp.ScheduleUtils;
 
+import java.util.Arrays;
+
 public class GroupFragment extends Fragment {
 
     MainActivity mainActivity;
@@ -58,10 +60,17 @@ public class GroupFragment extends Fragment {
             @Override
             public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
         });
-        input_view.setOnItemClickListener((adapterView, ignored, i, ignored1)->{
+        input_view.setOnItemClickListener((adapterView, _ignored, i, ignored1)->{
                 String groupName = adapterView.getItemAtPosition(i).toString();
-                mainActivity.sp.edit().putString("current_group",groupName).apply();
-                select_button.setVisibility(View.VISIBLE);
+                String[] splited = groupName.split(" ");
+                if (groupName.split(" ").length>1){
+                    try {
+                        String skobka = splited[splited.length-1];
+                        int groupNum = Integer.parseInt(skobka.substring(skobka.length()-2,skobka.length()-1));
+                        mainActivity.sp.edit().putString("current_group",splited[0]+"_"+groupNum).apply();
+                        select_button.setVisibility(View.VISIBLE);
+                    } catch (NumberFormatException ignored){}
+                }
         });
     }
 
@@ -70,6 +79,20 @@ public class GroupFragment extends Fragment {
         if(input_view != null){
             new Thread(() -> {
                 String[] array = mainActivity.scheduleUtils.getGroups();
+                for(int i = 0; i < array.length; i++){
+                    String[] splited = array[i].split("_");
+                    if (splited.length>1){
+                        try {
+                            int groupNum = Integer.parseInt(splited[splited.length-1]);
+                            splited[splited.length-1] = "";
+                            String string = "";
+                            for(String item : splited){
+                                string += item;
+                            }
+                            array[i] = string + " (подгрупп. "+groupNum+")";
+                        } catch (NumberFormatException ignored) {}
+                    }
+                }
                 mainActivity.runOnUiThread(() -> {
                     input_view.setAdapter(new ArrayAdapter<String>(
                             mainActivity,
