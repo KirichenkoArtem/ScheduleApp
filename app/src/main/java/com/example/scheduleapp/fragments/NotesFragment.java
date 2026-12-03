@@ -56,13 +56,13 @@ public class NotesFragment extends Fragment {
 
     private void render(){
         notesContainer.removeAllViews();
-        SharedPreferences.Editor spNotesEdit = spNotes.edit();
         spNotes.getAll().forEach((key, value)->{
-            if(key.split("_")[0].equals(sp.getString("current_group", "Ошибка"))){
+            if(key.split("—")[0].equals(sp.getString("current_group", "Ошибка"))){
+                Log.d("LOG", key);
                 LinearLayout noteView = (LinearLayout) inflater.inflate(R.layout.include_note, notesContainer, false);
-                String noteName = key.split("_")[1];
-                if(key.split("_").length>2) {
-                    ((TextView) noteView.findViewById(R.id.note_extra)).setText(key.split("_")[2]);
+                String noteName = key.split("—")[1];
+                if(key.split("—").length>2) {
+                    ((TextView) noteView.findViewById(R.id.note_extra)).setText(key.split("—")[2]);
                 }else{
                     ((TextView) noteView.findViewById(R.id.note_extra)).setText("");
                 }
@@ -80,6 +80,5 @@ public class NotesFragment extends Fragment {
                 notesContainer.addView(noteView);
             }
         });
-        spNotesEdit.apply();
     }
 }

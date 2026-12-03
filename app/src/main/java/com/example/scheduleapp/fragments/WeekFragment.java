@@ -24,7 +24,12 @@ import com.example.scheduleapp.MainActivity;
 import com.example.scheduleapp.R;
 import com.example.scheduleapp.ScheduleUtils;
 
+import java.time.LocalDate;
+import java.time.MonthDay;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.Inflater;
@@ -63,45 +68,72 @@ public class WeekFragment extends Fragment {
         render();
     }
 
-
-    /// Сильно оптимизированный рендер благодаря recyclerView
     private void render(){
         mainActivity.setVisibleOfLoadingIndicator(true);
         daysContainer.removeAllViews();
         AtomicReference<List<Day>> days = new AtomicReference<>(new ArrayList<>());
+        LocalDate today = LocalDate.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM");
         new Thread(()-> {
-            days.set(scheduleUtils.getScheduleInClasses(mainActivity.sp));
+            List<Day> listDays = scheduleUtils.getScheduleInClasses(mainActivity.sp);
+            listDays.sort(Comparator.comparing(day -> resolveDate(day.date, formatter, today)));
+
+            days.set(listDays);
             mainActivity.runOnUiThread(()->{
+                LinearLayout _day = null;
+                LocalDate last_target = null;
+                long min = Long.MAX_VALUE;
                 for (Day day : days.get()){
                     LinearLayout includeDay = (LinearLayout) inflater.inflate(
                             R.layout.include_day,
                             daysContainer,
                             false);
-                        LinearLayout lessonsContainer = includeDay.findViewById(R.id.lesson_container);
-                        TextView weekDay = includeDay.findViewById(R.id.weekday);
-                        TextView date = includeDay.findViewById(R.id.date);
-                        TextView even = includeDay.findViewById(R.id.even);
-                        if (day.weekDay.isEmpty()) weekDay.setVisibility(View.GONE);
-                        else weekDay.setText(day.weekDay);
-                        if (day.date.isEmpty()) date.setVisibility(View.GONE);
-                        else date.setText(day.date);
-                        if (day.even.isEmpty()) even.setVisibility(View.GONE);
-                        else even.setText(day.even);
+                    LinearLayout lessonsContainer = includeDay.findViewById(R.id.lesson_container);
+                    TextView weekDay = includeDay.findViewById(R.id.weekday);
+                    TextView date = includeDay.findViewById(R.id.date);
+                    TextView even = includeDay.findViewById(R.id.even);
+                    if (day.weekDay.isEmpty()) weekDay.setVisibility(View.GONE);
+                    else weekDay.setText(day.weekDay);
+                    if (day.date.isEmpty()) date.setVisibility(View.GONE);
+                    else date.setText(day.date);
+                    if (day.even.isEmpty()) even.setVisibility(View.GONE);
+                    else even.setText(day.even);
 
-                        for(Classes.Lesson lesson : day.lessons){
-                            basicUtils.createLessonView(mainActivity, lesson, lessonsContainer, this::render);
-                        }
-                        daysContainer.addView(includeDay);
-                        if ( day.weekDay.equals(basicUtils.getSystemWeekday()) ){
-                            scrollDayContainer.post(() -> scrollDayContainer.smoothScrollTo(0, includeDay.getTop()));
-                        }
+                    for(Classes.Lesson lesson : day.lessons){
+                        basicUtils.createLessonView(mainActivity, lesson, lessonsContainer, this::render);
+                    }
+                    LocalDate target = MonthDay.parse(day.date, formatter).atYear(today.getYear());
+                    daysContainer.addView(includeDay);
+                    long between = Math.abs(ChronoUnit.DAYS.between(today,target));
+                    if(between<min){
+                        _day = includeDay;
+                        min = between;
+                    }
                 }
+                LinearLayout final_day = _day;
+                if (final_day != null) scrollDayContainer.post(() -> scrollDayContainer.smoothScrollTo(0, final_day.getTop()));
+
                 mainActivity.setVisibleOfLoadingIndicator(false);
                 onResume();
             });
         }).start();
     }
 
+    private LocalDate resolveDate(String dateStr, DateTimeFormatter formatter, LocalDate today) {
+        MonthDay md = MonthDay.parse(dateStr, formatter);
+        int year = today.getYear();
+
+        // Сейчас конец года (ноябрь-декабрь), а дата в начале года (январь-февраль) -> следующий год
+        if (today.getMonthValue() >= 11 && md.getMonthValue() <= 2) {
+            year++;
+        }
+        // Сейчас начало года (январь-февраль), а дата в конце года (ноябрь-декабрь) -> прошлый год
+        else if (today.getMonthValue() <= 2 && md.getMonthValue() >= 11) {
+            year--;
+        }
+
+        return md.atYear(year);
+    }
 
     @Override
     public void onResume() {

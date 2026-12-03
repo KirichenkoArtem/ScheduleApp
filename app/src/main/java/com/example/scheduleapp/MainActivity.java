@@ -96,7 +96,7 @@ public class MainActivity extends AppCompatActivity {
         if(sp.getString("current_group", "").isEmpty()) {
             goTo("select_group");
         } else {
-            new Thread(()->scheduleUtils.getScheduleInClasses(sp)).start();
+//            new Thread(()->scheduleUtils.getScheduleInClasses(sp)).start();
             goTo("fragment_day");
         }
     }

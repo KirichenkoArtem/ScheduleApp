@@ -24,6 +24,10 @@ import com.example.scheduleapp.MainActivity;
 import com.example.scheduleapp.R;
 import com.example.scheduleapp.ScheduleUtils;
 
+import java.time.LocalDate;
+import java.time.MonthDay;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -72,13 +76,20 @@ public class DayFragment extends Fragment {
             days.set(scheduleUtils.getScheduleInClasses(mainActivity.sp));
             mainActivity.runOnUiThread(()->{
                 Day day = null;
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM");
+                LocalDate today = LocalDate.now();
+                long min = Long.MAX_VALUE;
                 for (Day _day : days.get()){
-                    if(_day.weekDay.equals(basicUtils.getSystemWeekday())){
+                    LocalDate target = MonthDay.parse(_day.date, formatter).atYear(today.getYear());
+                    long between = Math.abs(ChronoUnit.DAYS.between(today,target));
+                    if(between<min){
                         day = _day;
+                        min = between;
                     }
                 }
                 if (day == null){
-                    day = days.get().get(0);
+                    mainActivity.setVisibleOfLoadingIndicator(false);
+                    return;
                 }
 
                 LinearLayout includeDay = (LinearLayout) View.inflate(mainActivity,R.layout.include_day,linearLayout);
